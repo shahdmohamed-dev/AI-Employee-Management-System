@@ -1,0 +1,26 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+env/
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Local databases
+chroma_db/
+*.db
+*.sqlite3
+
+# IDE settings
+.vscode/
+.idea/
+
+# Testing and logs
+.pytest_cache/
+*.log

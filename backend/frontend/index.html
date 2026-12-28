@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Hub</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --surface: #ffffff; --surface-2: #eef1f4; --line: #dde2e8;
+    --text: #17202a; --muted: #5d6b79; --brand: #0f766e; --brand-ink: #ffffff;
+    --brand-soft: #d6f0ec; --warn: #b45309; --warn-soft: #fdecd0;
+    --bad: #b42318; --bad-soft: #fde4e1; --ok: #15803d; --ok-soft: #dcf5e4;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1418; --surface: #171e24; --surface-2: #1f2830; --line: #2b3640;
+      --text: #e8edf1; --muted: #93a1ad; --brand: #2dd4bf; --brand-ink: #06231f;
+      --brand-soft: #123a36; --warn: #f5b04c; --warn-soft: #3a2a10;
+      --bad: #ff8a80; --bad-soft: #3d1a17; --ok: #5fd58a; --ok-soft: #143323;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .85em; }
+
+  /* ---------- login ---------- */
+  .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+  .login {
+    width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 28px; box-shadow: var(--shadow);
+  }
+  .login h1 { margin: 0 0 4px; font-size: 22px; }
+  .login p { margin: 0 0 20px; color: var(--muted); }
+
+  label.field { display: block; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+  label.field input, label.field select {
+    display: block; width: 100%; margin-top: 5px; padding: 9px 11px; font-size: 15px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+  }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+  .btn {
+    background: var(--brand); color: var(--brand-ink); border: 0; border-radius: 8px;
+    padding: 9px 16px; font-weight: 600; cursor: pointer;
+  }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .btn.full { width: 100%; }
+
+  .msg { padding: 10px 12px; border-radius: 8px; font-size: 14px; margin: 12px 0; }
+  .msg.err { background: var(--bad-soft); color: var(--bad); }
+  .msg.info { background: var(--surface-2); color: var(--muted); }
+
+  /* ---------- shell ---------- */
+  .shell { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+  aside {
+    background: var(--surface); border-right: 1px solid var(--line);
+    padding: 20px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+  .brand { font-weight: 700; font-size: 18px; padding: 0 10px 18px; }
+  .brand small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  nav a {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 9px 10px; border-radius: 8px; color: var(--text); text-decoration: none; margin-bottom: 2px;
+  }
+  nav a:hover { background: var(--surface-2); }
+  nav a.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  nav .count { font-size: 12px; color: var(--muted); }
+  nav .sep { height: 1px; background: var(--line); margin: 10px 4px; }
+  .who { margin-top: auto; padding: 12px 10px 0; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+  .who b { display: block; color: var(--text); overflow-wrap: anywhere; }
+
+  main { padding: 28px 32px 60px; min-width: 0; max-width: 1180px; }
+  main h2 { margin: 0 0 4px; font-size: 24px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+
+  /* ---------- cards & tables ---------- */
+  .grid { display: grid; gap: 14px; }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 22px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .stat .n { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .stat .l { color: var(--muted); font-size: 13px; }
+  .two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .panel h3 { margin: 0 0 12px; font-size: 15px; }
+
+  .bars .row { display: grid; grid-template-columns: 130px 1fr 28px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 14px; }
+  .bars .row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bars .row span:last-child { text-align: right; color: var(--muted); }
+  .track { background: var(--surface-2); border-radius: 99px; height: 9px; overflow: hidden; }
+  .fill { background: var(--brand); height: 100%; border-radius: 99px; }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input { padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 230px; }
+  .toolbar .grow { flex: 1; }
+  .tablewrap { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td.wrap { white-space: normal; min-width: 200px; }
+  th { background: var(--surface-2); font-weight: 600; font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; cursor: pointer; user-select: none; }
+  th:hover { color: var(--text); }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--surface-2); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); }
+
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); color: var(--muted); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.brand { background: var(--brand-soft); color: var(--brand); }
+
+  .hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+  /* ---------- project detail ---------- */
+  tr.click { cursor: pointer; }
+  tr.click td:first-child + td { font-weight: 600; color: var(--brand); }
+  .back { display: inline-block; margin-bottom: 14px; color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back:hover { color: var(--text); }
+  .ptitle { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .ptitle h2 { margin: 0; }
+  .tl { position: relative; height: 10px; min-width: 170px; background: var(--surface-2); border-radius: 99px; }
+  .tl i { position: absolute; top: 0; bottom: 0; background: var(--brand); border-radius: 99px; }
+  .tl i.open { border-radius: 99px 0 0 99px; background: linear-gradient(90deg, var(--brand) 55%, transparent); }
+  .pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .actions { display: flex; gap: 10px; margin: 0 0 22px; flex-wrap: wrap; }
+  .actions a { text-decoration: none; display: inline-block; }
+  @media (max-width: 820px) {
+    .shell { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px; }
+    nav { display: flex; gap: 4px; overflow-x: auto; }
+    nav a { white-space: nowrap; }
+    nav .sep, nav .count { display: none; }
+    .who { display: none; }
+    main { padding: 20px 16px 50px; }
+  }
+
+  /* ---------- RAG recommendations ---------- */
+  .rag-layout { display:grid; grid-template-columns:minmax(260px,350px) minmax(0,1fr); gap:20px; align-items:start; }
+  .rag-layout textarea { display:block; width:100%; margin-top:5px; padding:10px; font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:8px; resize:vertical; }
+  .rag-layout textarea:focus-visible { outline:2px solid var(--brand); }
+  .rag-skills { border:1px solid var(--line); border-radius:8px; margin:0 0 16px; padding:10px; }
+  .rag-skills legend { font-size:13px; color:var(--muted); }
+  .rag-skills label { display:flex; gap:8px; align-items:center; padding:5px; cursor:pointer; }
+  .rag-dates { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .rag-card { margin-bottom:14px; overflow-wrap:anywhere; }
+  .rag-heading { display:flex; gap:10px; justify-content:space-between; align-items:start; flex-wrap:wrap; }
+  .rag-heading h3 { margin:0; font-size:17px; }
+  .rag-card p { font-size:13px; color:var(--muted); margin:14px 0 6px; }
+  .rag-capacity { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:20px 0 8px; }
+  .rag-capacity span { font-size:13px; color:var(--muted); }
+  @media(max-width:1000px) { .rag-layout { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const API = location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nice = k => k.replace(/_id$/, "").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+
+let token = "";
+try { token = sessionStorage.getItem("hub_token") || ""; } catch (e) {}
+let me = null;
+const D = {};          // cached lists, keyed by resource name
+const ERR = {};        // load errors per resource
+const view = { sortKey: null, dir: 1, q: "" };
+
+const RES = {
+  employees:         { path: "/employees/",        label: "Employees" },
+  departments:       { path: "/departments/",      label: "Departments" },
+  projects:          { path: "/projects/",         label: "Projects" },
+  skills:            { path: "/skills/",           label: "Skills" },
+  allocations:       { path: "/allocations/",      label: "Allocations" },
+  "employee-skills": { path: "/employee-skills/",  label: "Employee skills" },
+};
+
+/* ---------- API ---------- */
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (token) headers.Authorization = "Bearer " + token;
+  let res;
+  try { res = await fetch(API + path, Object.assign({}, opts, { headers })); }
+  catch (e) { throw new Error("Cannot reach the server. Is uvicorn running on http://127.0.0.1:8000 ?"); }
+  let body = null;
+  try { body = await res.json(); } catch (e) {}
+  if (res.status === 401 && path !== "/login") { logout(); throw new Error("Session expired. Please sign in again."); }
+  if (!res.ok) {
+    let d = body && body.detail;
+    if (Array.isArray(d)) d = d.map(x => x.msg || JSON.stringify(x)).join("; ");
+    const e = new Error(d || ("Request failed (" + res.status + ")"));
+    e.status = res.status;
+    throw e;
+  }
+  return body;
+}
+
+async function loadAll() {
+  await Promise.all(Object.entries(RES).map(async ([k, r]) => {
+    try { D[k] = await api(r.path); ERR[k] = null; }
+    catch (e) { D[k] = []; ERR[k] = e; }
+  }));
+}
+
+/* ---------- auth ---------- */
+async function login(email, password) {
+  const body = new URLSearchParams({ username: email, password });
+  const data = await api("/login", { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+  token = data.access_token;
+  try { sessionStorage.setItem("hub_token", token); } catch (e) {}
+}
+function logout() {
+  token = ""; me = null;
+  try { sessionStorage.removeItem("hub_token"); } catch (e) {}
+  renderLogin();
+}
+
+/* ---------- lookups ---------- */
+const LOOK = {
+  employee_id:   ["employees", "employee_id", "name"],
+  project_id:    ["projects", "project_id", "project_name"],
+  skill_id:      ["skills", "skill_id", "skill_name"],
+  department_id: ["departments", "department_id", "department_name"],
+};
+function nameOf(key, val) {
+  const l = LOOK[key]; if (!l) return null;
+  const row = (D[l[0]] || []).find(r => r[l[1]] === val);
+  return row ? row[l[2]] : null;
+}
+const empName = id => nameOf("employee_id", id) || ("Employee " + id);
+
+/* ---------- tables ---------- */
+function cell(key, val, rowKeys) {
+  if (val === null || val === undefined || val === "") return "—";
+  if (key === "status") {
+    const v = String(val).toLowerCase();
+    const cls = v === "active" ? "ok" : v === "completed" ? "brand" : "warn";
+    return `<span class="pill ${cls}">${esc(val)}</span>`;
+  }
+  if (/proficiency/.test(key)) return `<span class="pill brand">${esc(val)}</span>`;
+  const n = nameOf(key, val);
+  if (n && !rowKeys.includes(LOOK[key][2])) return `${esc(n)} <span class="mono" style="color:var(--muted)">#${esc(val)}</span>`;
+  if (typeof val === "number" && !Number.isInteger(val)) return String(Math.round(val * 100) / 100);
+  if (typeof val === "boolean") return val ? "Yes" : "No";
+  if (typeof val === "object") return `<span class="mono">${esc(JSON.stringify(val))}</span>`;
+  return esc(val);
+}
+
+function renderTable(key) {
+  const rows = D[key] || [];
+  const box = $("#tbl");
+  if (ERR[key]) {
+    box.innerHTML = `<div class="msg err">${ERR[key].status === 403
+      ? "Your account does not have permission to view this. Sign in as an Admin."
+      : esc(ERR[key].message)}</div>`;
+    return;
+  }
+  if (!rows.length) { box.innerHTML = `<div class="tablewrap"><div class="empty">No records yet.</div></div>`; return; }
+  const keys = Object.keys(rows[0]).filter(k => !/password|hash/i.test(k));
+  const q = view.q.trim().toLowerCase();
+  let list = rows.filter(r => !q || keys.some(k => {
+    const n = nameOf(k, r[k]);
+    return String(r[k] ?? "").toLowerCase().includes(q) || (n && String(n).toLowerCase().includes(q));
+  }));
+  if (view.sortKey && keys.includes(view.sortKey)) {
+    const k = view.sortKey;
+    list = [...list].sort((a, b) => {
+      const x = a[k], y = b[k];
+      if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * view.dir;
+    });
+  }
+  box.innerHTML = `<div class="tablewrap"><table>
+    <thead><tr>${keys.map(k => `<th data-k="${esc(k)}">${esc(nice(k))}${view.sortKey === k ? (view.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+    <tbody>${list.map(r => `<tr${key === "projects" ? ` class="click" data-id="${esc(r.project_id)}"` : ""}>${keys.map(k => `<td${k === "description" ? ' class="wrap"' : ""}>${cell(k, r[k], keys)}</td>`).join("")}</tr>`).join("")}
+    ${list.length ? "" : `<tr><td colspan="${keys.length}" class="empty">Nothing matches “${esc(view.q)}”.</td></tr>`}</tbody></table></div>`;
+  box.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { location.hash = "#project/" + tr.dataset.id; });
+  box.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    view.dir = view.sortKey === k ? -view.dir : 1; view.sortKey = k; renderTable(key);
+  });
+}
+
+/* ---------- shell ---------- */
+function shell(active, html) {
+  const links = Object.entries(RES).map(([k, r]) =>
+    `<a href="#${k}" class="${active === k ? "active" : ""}"><span>${r.label}</span><span class="count">${ERR[k] ? "" : (D[k] || []).length}</span></a>`).join("");
+  $("#app").innerHTML = `<div class="shell">
+    <aside>
+      <div class="brand">Team Hub<small>Employee management</small></div>
+      <nav>
+        <a href="#overview" class="${active === "overview" ? "active" : ""}">Overview</a>
+        <div class="sep"></div>
+        ${links}
+        <div class="sep"></div>
+        <a href="#recommend" class="${active === "recommend" ? "active" : ""}">Employee recommendations</a>
+      </nav>
+      <div class="who"><b>${esc(me ? (me.email || me.name || "Signed in") : "Signed in")}</b>
+        ${me && me.role ? esc(typeof me.role === "object" ? me.role.role_name : me.role) + " · " : ""}<a href="#" id="out" style="color:var(--brand)">Sign out</a></div>
+    </aside>
+    <main>${html}</main></div>`;
+  $("#out").onclick = e => { e.preventDefault(); logout(); };
+}
+
+/* ---------- views ---------- */
+function renderLogin(err) {
+  $("#app").innerHTML = `<div class="login-wrap"><form class="login" id="lf">
+    <h1>Team Hub</h1><p>Sign in to see employees, projects and staffing suggestions.</p>
+    <label class="field">Email<input name="email" type="email" autocomplete="username" required autofocus></label>
+    <label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <div id="lerr">${err ? `<div class="msg err">${esc(err)}</div>` : ""}</div>
+    <button class="btn full" type="submit">Sign in</button></form></div>`;
+  $("#lf").onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target), b = $("button", e.target);
+    b.disabled = true; b.textContent = "Signing in…";
+    try { await login(f.get("email"), f.get("password")); await start(); }
+    catch (x) { renderLogin(x.status === 401 || x.status === 400 || x.status === 422 ? "Wrong email or password." : x.message); }
+  };
+}
+
+function overview() {
+  const empBy = {};
+  (D.employees || []).forEach(e => { const d = nameOf("department_id", e.department_id) || "No department"; empBy[d] = (empBy[d] || 0) + 1; });
+  const skillBy = {};
+  (D["employee-skills"] || []).forEach(es => { const s = nameOf("skill_id", es.skill_id) || ("Skill " + es.skill_id); skillBy[s] = (skillBy[s] || 0) + 1; });
+  const bars = (obj, empty) => {
+    const e = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 8), max = Math.max(1, ...e.map(x => x[1]));
+    return e.length ? `<div class="bars">${e.map(([n, c]) => `<div class="row"><span title="${esc(n)}">${esc(n)}</span><div class="track"><div class="fill" style="width:${c / max * 100}%"></div></div><span>${c}</span></div>`).join("")}</div>` : `<div class="hint">${empty}</div>`;
+  };
+  const active = (D.projects || []).filter(p => String(p.status).toLowerCase() === "active").length;
+  const stat = (n, l) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const projects = (D.projects || []).map(p => `<tr><td>${esc(p.project_name)}</td><td>${cell("status", p.status, [])}</td></tr>`).join("");
+  shell("overview", `<h2>Overview</h2><p class="sub">A live snapshot of your team, projects and skills.</p>
+    <div class="grid stats">${stat((D.employees || []).length, "Employees")}${stat((D.departments || []).length, "Departments")}${stat(active + " / " + (D.projects || []).length, "Active projects")}${stat((D.skills || []).length, "Skills")}${stat((D.allocations || []).length, "Allocations")}</div>
+    <div class="grid two">
+      <div class="panel"><h3>Employees by department</h3>${bars(empBy, "No employees yet.")}</div>
+      <div class="panel"><h3>Skill coverage (employees per skill)</h3>${bars(skillBy, "No employee skills yet.")}</div>
+      <div class="panel"><h3>Projects</h3>${projects ? `<table><tbody>${projects}</tbody></table>` : `<div class="hint">No projects yet.</div>`}</div>
+    </div>`);
+}
+
+function resource(key) {
+  view.sortKey = null; view.dir = 1; view.q = "";
+  const count = (D[key] || []).length;
+  shell(key, `<h2>${RES[key].label}</h2><p class="sub">${ERR[key] ? "" : count + (count === 1 ? " record" : " records")} · click a column to sort${key === "projects" ? " · click a project to see its team" : ""}</p>
+    <div class="toolbar"><input id="q" type="search" placeholder="Search…" aria-label="Search"><span class="grow"></span><button class="btn ghost" id="rf">Refresh</button></div>
+    <div id="tbl"></div>`);
+  $("#q").oninput = e => { view.q = e.target.value; renderTable(key); };
+  $("#rf").onclick = async () => { try { D[key] = await api(RES[key].path); ERR[key] = null; } catch (e) { ERR[key] = e; } resource(key); };
+  renderTable(key);
+}
+
+
+const fmtDate = v => {
+  if (!v) return null;
+  const d = new Date(String(v).slice(0, 10) + "T00:00:00");
+  return isNaN(d) ? String(v) : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+};
+const fmtMs = ms => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const tms = v => v ? new Date(String(v).slice(0, 10) + "T00:00:00").getTime() : null;
+
+function projectDetail(id) {
+  const p = (D.projects || []).find(x => String(x.project_id) === String(id));
+  if (!p) { shell("projects", `<a class="back" href="#projects">← All projects</a><h2>Project not found</h2>`); return; }
+  const allocs = (D.allocations || []).filter(a => a.project_id === p.project_id);
+  const ks = Object.keys(allocs[0] || {});
+  const kStart = ks.find(k => /(^|_)start/i.test(k)), kEnd = ks.find(k => /(^|_)end/i.test(k)), kHours = ks.find(k => /hour/i.test(k));
+  const starts = allocs.map(a => tms(a[kStart])).filter(Boolean);
+  const ends = allocs.map(a => tms(a[kEnd])).filter(Boolean);
+  const ongoing = !!kEnd && allocs.some(a => !a[kEnd]);
+  const first = starts.length ? Math.min(...starts) : null;
+  const last = ends.length ? Math.max(...ends) : null;
+  const hours = kHours ? allocs.reduce((n, a) => n + (Number(a[kHours]) || 0), 0) : null;
+  const lo = first, hi = ongoing ? Math.max(last || 0, Date.now() + 30 * 864e5) : last;
+  const hasTl = lo && hi && hi > lo;
+
+  const skillPills = eid => {
+    const list = (D["employee-skills"] || []).filter(x => x.employee_id === eid);
+    if (!list.length) return `<span style="color:var(--muted)">—</span>`;
+    return `<div class="pills">${list.map(x => {
+      const pk = Object.keys(x).find(k => /proficiency/i.test(k));
+      return `<span class="pill brand">${esc(nameOf("skill_id", x.skill_id) || "Skill " + x.skill_id)}${pk && x[pk] ? " · " + esc(x[pk]) : ""}</span>`;
+    }).join("")}</div>`;
+  };
+  const rows = allocs.map(a => {
+    const e = (D.employees || []).find(x => x.employee_id === a.employee_id) || {};
+    let tl = "";
+    if (hasTl) {
+      const s = tms(a[kStart]) ?? lo, en = tms(a[kEnd]) ?? hi;
+      const left = Math.max(0, (s - lo) / (hi - lo) * 100), w = Math.max(2.5, Math.min(100 - left, (en - s) / (hi - lo) * 100));
+      tl = `<div class="tl" title="${esc(fmtDate(a[kStart]) || "?")} → ${esc(fmtDate(a[kEnd]) || "ongoing")}"><i class="${kEnd && !a[kEnd] ? "open" : ""}" style="left:${left}%;width:${w}%"></i></div>`;
+    }
+    return `<tr><td><b>${esc(e.name || empName(a.employee_id))}</b> <span class="mono" style="color:var(--muted)">#${esc(a.employee_id)}</span></td>
+      <td>${esc(nameOf("department_id", e.department_id) || "—")}</td>
+      <td class="wrap">${skillPills(a.employee_id)}</td>
+      ${kHours ? `<td>${esc(a[kHours] ?? "—")}</td>` : ""}
+      ${kStart ? `<td>${esc(fmtDate(a[kStart]) || "—")}</td>` : ""}
+      ${kEnd ? `<td>${a[kEnd] ? esc(fmtDate(a[kEnd])) : `<span class="pill ok">Ongoing</span>`}</td>` : ""}
+      ${hasTl ? `<td>${tl}</td>` : ""}</tr>`;
+  }).join("");
+  const stat = (n, l) => `<div class="stat"><div class="n" style="font-size:22px">${n}</div><div class="l">${l}</div></div>`;
+  const rangeNote = hasTl ? `<div class="hint" style="margin:8px 2px 0">Timeline runs ${esc(fmtMs(lo))} → ${ongoing ? "ongoing" : esc(fmtMs(hi))}.</div>` : "";
+
+  shell("projects", `<a class="back" href="#projects">← All projects</a>
+    <div class="ptitle"><h2>${esc(p.project_name)}</h2>${cell("status", p.status, [])}</div>
+    <p class="sub">${esc(p.description || "No description.")}</p>
+    <div class="grid stats">
+      ${stat(allocs.length, allocs.length === 1 ? "Person on the team" : "People on the team")}
+      ${hours !== null ? stat(Math.round(hours * 100) / 100, "Total allocated hours") : ""}
+      ${stat(first ? esc(fmtMs(first)) : "—", "Starts")}
+      ${stat(ongoing ? "Ongoing" : last ? esc(fmtMs(last)) : "—", "Ends")}
+    </div>
+    <h3 style="margin:0 0 10px">Team</h3>
+    ${allocs.length ? `<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Department</th><th>Skills</th>${kHours ? "<th>Hours</th>" : ""}${kStart ? "<th>From</th>" : ""}${kEnd ? "<th>To</th>" : ""}${hasTl ? "<th>Timeline</th>" : ""}</tr></thead><tbody>${rows}</tbody></table></div>${rangeNote}`
+      : `<div class="tablewrap"><div class="empty">Nobody is allocated to this project yet.</div></div>`}`);
+}
+
+/* ---------- RAG recommendations ---------- */
+function recommendations() {
+  const localDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const today = new Date(), end = new Date(); end.setDate(end.getDate()+30);
+  const skills = D.skills || [];
+  shell("recommend", `<h2>Employee recommendations</h2>
+    <p class="sub">Describe the work, choose the skills to verify, and check capacity for your dates.</p>
+    <div class="rag-layout">
+      <form class="panel" id="rag-form">
+        <label class="field">Your request<textarea name="query" rows="4" maxlength="2000" required placeholder="Find employees with Python and SQL experience"></textarea></label>
+        <fieldset class="rag-skills"><legend>Required skills</legend>
+          ${skills.map(s => `<label><input type="checkbox" name="skill" value="${esc(s.skill_id)}"> ${esc(s.skill_name)}</label>`).join("")}
+        </fieldset>
+        ${ERR.skills ? `<div class="msg err">${esc(ERR.skills.status === 403 ? "Admin access is required." : "Cannot load skills. Refresh the page to retry.")}</div>` : !skills.length ? '<div class="msg info">Add skills to the database before searching.</div>' : ''}
+        <div class="rag-dates">
+          <label class="field">Start date<input name="start_date" type="date" value="${localDate(today)}" required></label>
+          <label class="field">End date<input name="end_date" type="date" value="${localDate(end)}" required></label>
+        </div>
+        <div id="rag-error" role="alert"></div>
+        <button class="btn full" type="submit" ${!skills.length || ERR.skills ? 'disabled' : ''}>Find employees</button>
+        <p class="hint">The text guides the search. Selected skills are checked against employee records. A full skill match does not verify experience requirements.</p>
+      </form>
+      <section id="rag-results" aria-live="polite" aria-busy="false"><div class="panel hint">Your candidates will appear here.</div></section>
+    </div>`);
+  const form = $("#rag-form"), results = $("#rag-results"), errors = $("#rag-error");
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const values = new FormData(form);
+    const body = {query: String(values.get("query")).trim(), start_date: values.get("start_date"), end_date: values.get("end_date"), required_skill_ids: values.getAll("skill").map(Number)};
+    errors.textContent = "";
+    const fail = message => { errors.innerHTML = `<div class="msg err">${esc(message)}</div>`; };
+    if (!body.query) return fail("Describe the work you need help with.");
+    if (!body.required_skill_ids.length) return fail("Choose at least one required skill.");
+    if (body.end_date < body.start_date) return fail("End date must be on or after start date.");
+    const button = $("button[type=submit]", form), requestToken = token;
+    button.disabled = true; button.textContent = "Searching…";
+    results.setAttribute("aria-busy", "true");
+    results.innerHTML = '<div class="panel">Searching employee profiles and checking capacity…<p class="hint">Local model processing may take a little time.</p></div>';
+    try {
+      const response = await api("/recommend", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+      if (!results.isConnected || token !== requestToken) return;
+      const candidates = Array.isArray(response.candidates) ? response.candidates : [];
+      const tags = (items, cls) => (items || []).map(s => `<span class="pill ${cls}">${esc(s)}</span>`).join(" ") || '<span class="hint">None</span>';
+      results.innerHTML = `<p class="hint">${esc(body.start_date)} → ${esc(body.end_date)} · ${candidates.length} retrieved candidates</p>` + (candidates.length ? candidates.map(c => {
+        const raw = Number(c.available_capacity_percentage);
+        const capacity = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : null;
+        const state = capacity === null ? "Unknown capacity" : capacity === 100 ? "Fully available" : capacity > 0 ? "Partially available" : "No spare capacity across the whole period";
+        return `<article class="panel rag-card">
+          <div class="rag-heading"><h3>${esc(c.name)}</h3><span class="pill ${c.match_type === 'Full match' ? 'ok' : 'warn'}">${esc(c.match_type)}</span></div>
+          <div class="hint">Employee #${esc(c.employee_id)}</div>
+          <p>Requested skills recorded</p><div class="pills">${tags(c.matched_skills, "brand")}</div>
+          <p>Requested skills not recorded</p><div class="pills">${tags(c.missing_skills, "warn")}</div>
+          <div class="rag-capacity"><b>${capacity === null ? '—' : capacity + '%'} available</b><span>${esc(state)}</span></div>
+          <div class="track"><div class="fill" style="width:${capacity ?? 0}%"></div></div>
+          <div class="hint">Peak workload: ${esc(c.peak_workload_percentage)}% · Source: ${esc(c.source)}</div>
+        </article>`;
+      }).join("") : '<div class="panel">No employee profiles were retrieved.</div>') + '<p class="hint">Results follow retrieval order, not an overall suitability ranking. Capacity is the minimum free capacity across the selected period, based on recorded allocations. Partial matches and zero-capacity candidates are shown.</p>';
+    } catch (error) {
+      if (!results.isConnected || token !== requestToken) return;
+      results.innerHTML = '';
+      fail(error.status === 403 ? "Sign in with an Admin account to use recommendations." : error.message);
+    } finally {
+      button.disabled = false; button.textContent = "Find employees";
+      results.setAttribute("aria-busy", "false");
+    }
+  };
+}
+
+/* ---------- router ---------- */
+function route() {
+  if (!token) return renderLogin();
+  const k = (location.hash || "#overview").slice(1);
+  if (k === "overview") overview();
+  else if (k.startsWith("project/")) projectDetail(decodeURIComponent(k.slice(8)));
+  else if (k === "recommend") recommendations();
+  else if (RES[k]) resource(k);
+  else overview();
+  window.scrollTo(0, 0);
+}
+async function start() {
+  $("#app").innerHTML = `<div class="login-wrap"><div class="msg info">Loading…</div></div>`;
+  try { me = await api("/auth/me"); } catch (e) { if (!token) return; }
+  if (!token) return;
+  await loadAll();
+  if (!token) return;
+  route();
+}
+window.addEventListener("hashchange", route);
+if (token) start(); else renderLogin();
+</script>
+</body>
+</html>
